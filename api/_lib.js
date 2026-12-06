@@ -174,11 +174,8 @@ async function r2Request(method, key, { body = '', headers: extra = {} } = {}) {
   });
 }
 
-export async function r2Put(key, body, type, { cacheControl = 'public, max-age=31536000, immutable', ifMatch } = {}) {
-  const headers = { 'cache-control': cacheControl, 'content-type': type };
-  if (ifMatch) headers['if-match'] = ifMatch;
-  const r = await r2Request('PUT', key, { body, headers });
-  if (r.status === 412) return null;  // объект успел измениться — вызывающий перечитает и повторит
+export async function r2Put(key, body, type, { cacheControl = 'public, max-age=31536000, immutable' } = {}) {
+  const r = await r2Request('PUT', key, { body, headers: { 'cache-control': cacheControl, 'content-type': type } });
   if (!r.ok) throw new Error(`R2 PUT ${r.status}: ${(await r.text()).slice(0, 300)}`);
   return `${R2_PUBLIC}/${key}`;
 }
@@ -191,17 +188,15 @@ export const STORE_URL = `${R2_PUBLIC}/${STORE_KEY}`;
 export async function readStore() {
   const r = await r2Request('GET', STORE_KEY);
   if (!r.ok) throw new Error(`R2 GET ${r.status}`);
-  return { data: await r.json(), etag: r.headers.get('etag') };
+  return { data: await r.json() };
 }
 
-// Прочитать → изменить → записать, только если файл не поменялся за это время (If-Match), иначе повторить.
-// fn меняет data на месте и возвращает результат для ответа.
+// Прочитать → изменить → записать. fn меняет data на месте и возвращает результат для ответа.
+// shortcut: без If-Match (R2 отвечал 412 на каждую запись) — два одновременных сохранения из разных вкладок
+// могут затереть друг друга; при нескольких редакторах вернуть проверку версии.
 export async function updateStore(fn) {
-  for (let attempt = 0; attempt < 5; attempt++) {
-    const { data, etag } = await readStore();
-    const result = fn(data);
-    const ok = await r2Put(STORE_KEY, JSON.stringify(data), 'application/json; charset=utf-8', { cacheControl: 'no-cache', ifMatch: etag });
-    if (ok) return result;
-  }
-  throw new Error('menu.json: не удалось сохранить из-за одновременных изменений');
+  const { data } = await readStore();
+  const result = fn(data);
+  await r2Put(STORE_KEY, JSON.stringify(data), 'application/json; charset=utf-8', { cacheControl: 'no-cache' });
+  return result;
 }
