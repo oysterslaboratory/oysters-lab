@@ -148,7 +148,6 @@
                 radial-gradient(70% 60% at 80% 80%, rgba(107,163,159,0.12), transparent 70%),
                 repeating-linear-gradient(135deg, rgba(255,255,255,0.018) 0 2px, transparent 2px 14px),
                 linear-gradient(160deg, var(--surface-2), var(--bg-card)); }
-        .photo[hidden] { display: none; }
         .photo.placeholder svg { width: 34%; max-width: 140px; height: auto; opacity: .8; }
         .hero-photo { aspect-ratio: 4 / 5; }
         .hero-media { margin-top: 4px; }
@@ -216,6 +215,7 @@
 
         /* Галерея (показывается, только когда есть хотя бы одно фото) */
         .gallery { display: grid; grid-template-columns: repeat(2, 1fr); gap: var(--stack); }
+        .gallery .photo.placeholder { display: none; }
         .gallery .photo { aspect-ratio: 1; }
         .gallery .photo.wide { grid-column: span 2; aspect-ratio: 2 / 1; }
 
@@ -228,6 +228,7 @@
         .panel .btn { margin-top: auto; align-self: stretch; }
         .panel > p:not(.sec-eyebrow) { margin-bottom: 6px; }
         .panel .photo { aspect-ratio: 16 / 9; margin: calc(-1 * var(--card-pad)) calc(-1 * var(--card-pad)) 6px; border-radius: var(--radius) var(--radius) 0 0; border: 0; }
+        .panel .photo.placeholder { display: none; }
 
         /* Как нас найти */
         .find-grid { display: grid; gap: var(--stack); }
@@ -433,7 +434,7 @@
     </section>
 
     <!-- ГАЛЕРЕЯ (скрыта, пока нет фото) -->
-    <section class="block" id="gallery">
+    <section class="block" id="gallery" hidden>
         <div class="wrap">
             <div class="sec-head reveal">
                 <p class="sec-eyebrow" data-t="gal_eyebrow">Атмосфера</p>
@@ -726,9 +727,7 @@ async function loadPhotos() {
         if (el.closest('#gallery')) galleryHas = true;
         const hm = el.closest('.hero-media'); if (hm) hm.classList.add('has-photo');
     });
-    // Место под фото занято заранее (иначе страница прыгает); без фото — прячем пустые рамки.
-    document.querySelectorAll('.gallery .photo.placeholder, .panel .photo.placeholder').forEach(el => { el.hidden = true; });
-    if (!galleryHas) document.getElementById('gallery').hidden = true;
+    if (galleryHas) document.getElementById('gallery').hidden = false;
 }
 
 document.addEventListener('DOMContentLoaded', () => {
