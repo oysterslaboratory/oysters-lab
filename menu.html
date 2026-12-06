@@ -36,10 +36,9 @@
     <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link rel="preconnect" href="https://lgtgzazoqzenedgzbzmf.supabase.co" crossorigin>
+    <link rel="preconnect" href="https://pub-27788716831e43f68d80030b0a1df151.r2.dev" crossorigin>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&display=swap">
     <script defer src="/_vercel/insights/script.js"></script>
-    <script defer src="/track.js"></script>
     <script type="application/ld+json">
     {
       "@context": "https://schema.org",
@@ -734,8 +733,8 @@ const ICONS = {
 };
 
 // ==================== STATE ====================
-const SUPABASE_URL = 'https://lgtgzazoqzenedgzbzmf.supabase.co';
-const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImxndGd6YXpvcXplbmVkZ3piem1mIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODg2OTYyMjksImV4cCI6MjEwNDI3MjIyOX0.9eH14E5PbaM2PTkW9o7m2f9pCzFYdVF0NXVxZ-X57AQ';
+// Данные меню из админки — один JSON в Cloudflare R2.
+const STORE_URL = 'https://pub-27788716831e43f68d80030b0a1df151.r2.dev/menu.json';
 const CACHE_KEY = 'ol_menu_cache_v1';
 const LANG_KEY = 'ol_lang';
 const WA_URL = 'https://wa.me/37376870870?text=';
@@ -786,10 +785,9 @@ function safeUrl(url) {
         return (u.protocol === 'https:' || u.protocol === 'http:') ? u.href : '';
     } catch { return ''; }
 }
-// Фото из Supabase отдаём через оптимизатор Vercel: он ужимает картинку до нужной
-// ширины и кэширует её у себя. Это экономит трафик Supabase (лимит 5 ГБ/мес на Free)
-// и в разы ускоряет загрузку меню. Если оптимизатор недоступен — откат на оригинал.
-const IMG_HOSTS = [new URL(SUPABASE_URL).host, 'pub-27788716831e43f68d80030b0a1df151.r2.dev'];  // R2 — фото после 2026-12
+// Фото из R2 отдаём через оптимизатор Vercel: он ужимает картинку до нужной
+// ширины и кэширует её у себя — в разы ускоряет загрузку меню. Если оптимизатор недоступен — откат на оригинал.
+const IMG_HOSTS = ['pub-27788716831e43f68d80030b0a1df151.r2.dev'];  // фото из админки — в R2
 const CAN_OPTIMIZE = /^https?:$/.test(location.protocol) && !/^(localhost|127\.)/.test(location.hostname);
 function imgSrc(url, width) {
     if (!url || !CAN_OPTIMIZE) return url;
@@ -899,20 +897,16 @@ function hydrateAll() {
     else scrollActiveFoodTabIntoView();
 }
 
-async function fetchJson(path, signal) {
+async function fetchStore(signal) {
     try {
-        const res = await fetch(`${SUPABASE_URL}/rest/v1/${path}`, {
-            headers: { apikey: SUPABASE_ANON_KEY, Authorization: `Bearer ${SUPABASE_ANON_KEY}` },
-            signal
-        });
-        if (!res.ok) throw new Error(`HTTP ${res.status} for ${path}`);
+        const res = await fetch(STORE_URL, { signal, cache: 'no-cache' });
+        if (!res.ok) throw new Error(`HTTP ${res.status} for ${STORE_URL}`);
         return await res.json();
     } catch (e) {
-        // Supabase недоступен — снимок меню с нашего же сайта (как в api/menu-page.js).
-        const k = { oysters: 'oysters', food_categories: 'categories', food_items: 'items' }[path.split('?')[0]];
+        // R2 недоступен — снимок меню с нашего же сайта (как в api/menu-page.js).
         const snap = await fetch('/data/menu.json', { signal });
-        if (!k || !snap.ok) throw e;
-        return (await snap.json())[k];
+        if (!snap.ok) throw e;
+        return await snap.json();
     }
 }
 
@@ -947,11 +941,9 @@ async function loadData({ force = false } = {}) {
     const ctrl = new AbortController();
     const timer = setTimeout(() => ctrl.abort(), 15000);
     try {
-        const [oysters, categories, items] = await Promise.all([
-            fetchJson('oysters?select=*', ctrl.signal),
-            fetchJson('food_categories?select=*&order=sort_order.asc', ctrl.signal),
-            fetchJson('food_items?select=*&order=sort_order.asc', ctrl.signal)
-        ]);
+        const d = await fetchStore(ctrl.signal);
+        const bySort = (a, b) => (a.sort_order ?? 0) - (b.sort_order ?? 0);
+        const oysters = d.oysters, categories = [...d.categories].sort(bySort), items = [...d.items].sort(bySort);
         const raw = JSON.stringify([oysters, categories, items]);
         const newSig = raw.length + ':' + hash(raw);
         storageSet(CACHE_KEY, JSON.stringify({ sig: newSig, oysters, categories, items, t: Date.now() }));

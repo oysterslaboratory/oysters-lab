@@ -1,9 +1,9 @@
 // Страницы о морепродуктах (/moreprodukty-kishinev, /krevetki-kishinev, ... и их RO/EN версии).
 // Текст — в content/seafood/*.html, цены и вес — только из админки: метки [[p:...]] и [[w:...]]
-// заменяются значениями из Supabase (при сбое — из снимка data/menu.json, как на главной).
+// заменяются значениями из админки — menu.json в R2 (при сбое — из снимка data/menu.json, как на главной).
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
-import { loadTemplate, sbGet } from './menu-page.js';
+import { storeGet } from './menu-page.js';
 
 export const PAGES = {
   'moreprodukty-kishinev': 'ru', 'krevetki-kishinev': 'ru', 'midii-kishinev': 'ru', 'plato-moreproduktov': 'ru',
@@ -54,8 +54,7 @@ export default async function handler(req, res) {
   const html = await readFile(path.join(process.cwd(), 'content', 'seafood', `${p.replace('/', '__')}.html`), 'utf8');
   let data = {};
   try {
-    const tpl = await loadTemplate();
-    const [oysters, items] = await Promise.all([sbGet(tpl, 'oysters?select=id,price'), sbGet(tpl, 'food_items?select=id,price,weight')]);
+    const [oysters, items] = await Promise.all([storeGet('oysters?select=id,price'), storeGet('food_items?select=id,price,weight')]);
     data = { oysters: Array.isArray(oysters) ? oysters : [], items: Array.isArray(items) ? items : [] };
   } catch (e) {
     console.error('[seafood-page]', e && e.message);

@@ -1,11 +1,12 @@
 // Главная (/) с меню прямо в HTML: поисковики видят блюда и устриц без JS.
 // Шаблон — menu.html. Его же клиентский скрипт рисует разметку (тот же код, что в браузере,
 // поэтому серверная и клиентская разметка совпадают), а данные вкладываются JSON-ом,
-// чтобы браузер не запрашивал их повторно. Любая ошибка или таймаут Supabase —
+// чтобы браузер не запрашивал их повторно. Любая ошибка или таймаут при чтении данных —
 // отдаём menu.html как есть, и меню грузится в браузере, как раньше.
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import vm from 'node:vm';
+import { STORE_URL } from './_lib.js';
 
 const TEMPLATE = path.join(process.cwd(), 'menu.html');
 const TIMEOUT_MS = 3000;
@@ -13,29 +14,35 @@ const SITE = 'https://www.oysters-lab.com';
 export const HOME_PATH = { ru: '/', ro: '/ro', en: '/en' };
 let templatePromise = null;
 
-// menu.html — шаблон главной и источник адреса/anon-ключа Supabase (их же использует api/oyster-page.js).
+// menu.html — шаблон главной (его же использует api/oyster-page.js).
 export function loadTemplate() {
   return (templatePromise ||= readFile(TEMPLATE, 'utf8').catch(e => { templatePromise = null; throw e; }));
 }
 
-// GET к Supabase REST с anon-ключом из страницы (как loadData в menu.html).
-export async function sbGet(html, p, signal = AbortSignal.timeout(TIMEOUT_MS)) {
-  const url = html.match(/SUPABASE_URL = '([^']+)'/)[1];
-  const key = html.match(/SUPABASE_ANON_KEY = '([^']+)'/)[1];
+// Раздел меню из menu.json в R2. p — в старом формате REST-пути ('food_items?select=*&order=sort_order.asc'):
+// берём раздел по имени таблицы, сортируем, если просили order=sort_order.
+export async function storeGet(p, signal = AbortSignal.timeout(TIMEOUT_MS)) {
+  const k = SNAP_KEY[p.split('?')[0]];
+  // Несколько разделов для одной страницы — один запрос к R2.
+  if (Date.now() - store.t > 2000) store = { t: Date.now(), p: loadStore(signal) };
+  const data = await store.p;
+  const rows = [...(data[k] || [])];
+  return /order=sort_order/.test(p) ? rows.sort((a, b) => (a.sort_order ?? 0) - (b.sort_order ?? 0)) : rows;
+}
+let store = { t: 0, p: null };
+async function loadStore(signal) {
   try {
-    const r = await fetch(`${url}/rest/v1/${p}`, { headers: { apikey: key, Authorization: `Bearer ${key}` }, signal });
-    if (!r.ok) throw new Error(`HTTP ${r.status} for ${p}`);
+    const r = await fetch(STORE_URL, { signal, cache: 'no-store' });
+    if (!r.ok) throw new Error(`HTTP ${r.status} for ${STORE_URL}`);
     return await r.json();
   } catch (e) {
-    // Supabase недоступен (лимит Free-тарифа, сбой) — меню из снимка data/menu.json, чтобы QR у столов не вели в пустоту.
-    const k = SNAP_KEY[p.split('?')[0]];
-    if (!k) throw e;
-    console.error('[sbGet] snapshot fallback:', e && e.message);
-    return JSON.parse(await readFile(SNAPSHOT, 'utf8'))[k];
+    // R2 недоступен — меню из снимка data/menu.json, чтобы QR у столов не вели в пустоту.
+    console.error('[storeGet] snapshot fallback:', e && e.message);
+    return JSON.parse(await readFile(SNAPSHOT, 'utf8'));
   }
 }
 const SNAPSHOT = path.join(process.cwd(), 'data/menu.json');
-const SNAP_KEY = { oysters: 'oysters', food_categories: 'categories', food_items: 'items' };
+const SNAP_KEY = { oysters: 'oysters', food_categories: 'categories', food_items: 'items', site_photos: 'site_photos' };
 
 // Пустые контейнеры в шаблоне, которые клиент заполняет через $(id).innerHTML.
 const SLOTS = ['food-tabs', 'food-cards-container', 'tabs', 'cards-container'];
@@ -43,7 +50,7 @@ const SLOTS = ['food-tabs', 'food-cards-container', 'tabs', 'cards-container'];
 async function fetchData(html) {
   const signal = AbortSignal.timeout(TIMEOUT_MS);
   // Те же запросы, что делает страница (loadData в menu.html).
-  const get = p => sbGet(html, p, signal);
+  const get = p => storeGet(p, signal);
   const [oysters, categories, items] = await Promise.all([
     get('oysters?select=*'),
     get('food_categories?select=*&order=sort_order.asc'),

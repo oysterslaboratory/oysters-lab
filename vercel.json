@@ -18,19 +18,11 @@
     "remotePatterns": [
       {
         "protocol": "https",
-        "hostname": "lgtgzazoqzenedgzbzmf.supabase.co",
-        "pathname": "^/storage/v1/object/public/images/.*$"
-      },
-      {
-        "protocol": "https",
         "hostname": "pub-27788716831e43f68d80030b0a1df151.r2.dev"
       }
     ]
   },
   "functions": {
-    "api/optimize-image.js": {
-      "maxDuration": 60
-    },
     "api/menu-page.js": {
       "includeFiles": "{menu.html,data/menu.json}",
       "maxDuration": 10
@@ -163,7 +155,7 @@
         },
         {
           "key": "Content-Security-Policy",
-          "value": "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' https://lgtgzazoqzenedgzbzmf.supabase.co; frame-src https://www.google.com https://maps.google.com; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'"
+          "value": "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' https://pub-27788716831e43f68d80030b0a1df151.r2.dev; frame-src https://www.google.com https://maps.google.com; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'"
         }
       ]
     },

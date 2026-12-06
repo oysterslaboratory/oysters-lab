@@ -2,7 +2,7 @@
 // Данные — та же таблица oysters, что и в меню; всё из базы экранируется (в текстах разрешены только <strong>/<b>/<em>/<i>/<br>, как в меню).
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
-import { loadTemplate, sbGet } from './menu-page.js';
+import { storeGet } from './menu-page.js';
 
 const SITE = 'https://www.oysters-lab.com';
 const ID_RE = /^[a-zA-Z0-9_-]{1,64}$/;
@@ -136,7 +136,6 @@ ${canonical ? `    <link rel="canonical" href="${canonical}">\n${alternates}    
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&family=Cormorant+Garamond:wght@500;600;700&display=optional">
     <link rel="stylesheet" href="/page.css">
     <script defer src="/_vercel/insights/script.js"></script>
-    <script defer src="/track.js"></script>
 ${head}</head>
 <body>
 <header class="topbar">
@@ -278,7 +277,7 @@ export default async function handler(req, res) {
   res.setHeader('Content-Type', 'text/html; charset=utf-8');
   let oysters;
   try {
-    oysters = ID_RE.test(id) ? await sbGet(await loadTemplate(), 'oysters?select=*') : [];
+    oysters = ID_RE.test(id) ? await storeGet('oysters?select=*') : [];
     if (!Array.isArray(oysters)) throw new Error('bad data');
   } catch (e) {
     console.error('[oyster-page]', e && e.message);

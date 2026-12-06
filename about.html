@@ -31,7 +31,6 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600&display=swap">
     <script defer src="/_vercel/insights/script.js"></script>
-    <script defer src="/track.js"></script>
     <script type="application/ld+json">
     {
       "@context": "https://schema.org",
@@ -526,8 +525,7 @@
 
 <script>
 'use strict';
-const SUPABASE_URL = 'https://lgtgzazoqzenedgzbzmf.supabase.co';
-const SUPABASE_ANON_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImxndGd6YXpvcXplbmVkZ3piem1mIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODg2OTYyMjksImV4cCI6MjEwNDI3MjIyOX0.9eH14E5PbaM2PTkW9o7m2f9pCzFYdVF0NXVxZ-X57AQ';
+const STORE_URL = 'https://pub-27788716831e43f68d80030b0a1df151.r2.dev/menu.json';
 const LANG_KEY = 'ol_lang';
 const LANGS = ['ru', 'ro', 'en'];
 // /ro/about и /en/about отдаются уже переведёнными (api/about-page.js): язык из адреса важнее сохранённого.
@@ -700,7 +698,7 @@ function detectLang() {
     return 'ru';
 }
 
-// Фото из админки (таблица site_photos). Нет фото — остаётся заглушка.
+// Фото из админки (раздел site_photos в menu.json). Нет фото — остаётся заглушка.
 function photoUrl(url, w) {
     if (!/^https?:$/.test(location.protocol) || /^(localhost|127\.)/.test(location.hostname)) return url;
     return `/_vercel/image?url=${encodeURIComponent(url)}&w=${w}&q=70`;
@@ -708,8 +706,8 @@ function photoUrl(url, w) {
 async function loadPhotos() {
     let rows = [];
     try {
-        const res = await fetch(`${SUPABASE_URL}/rest/v1/site_photos?select=id,image_url`, { headers: { apikey: SUPABASE_ANON_KEY, Authorization: `Bearer ${SUPABASE_ANON_KEY}` } });
-        if (res.ok) rows = await res.json();
+        const res = await fetch(STORE_URL, { cache: 'no-cache' });
+        if (res.ok) rows = (await res.json()).site_photos || [];
     } catch {}
     const map = Object.fromEntries(rows.filter(r => r.image_url && /^https:\/\//.test(r.image_url)).map(r => [r.id, r.image_url]));
     let galleryHas = false;

@@ -125,25 +125,26 @@ def main():
             VERCEL_JWT = m and m.group(1)
         assert VERCEL_JWT, "could not get _vercel_jwt from the share link"
 
-    # Supabase data, fetched exactly like the page does (URL + anon key from page source).
+    # Menu data, fetched exactly like the page does (menu.json in R2, URL from page source).
     _, _, index_html = get(base + "/")
-    sb_url = re.search(r"SUPABASE_URL\s*=\s*'([^']+)'", index_html).group(1)
-    sb_key = re.search(r"SUPABASE_ANON_KEY\s*=\s*'([^']+)'", index_html).group(1)
-    def sb(path):
-        status, _, body = get(f"{sb_url}/rest/v1/{path}", {"apikey": sb_key, "Authorization": f"Bearer {sb_key}"})
-        if status == 200:
-            return json.loads(body)
-        print(f"  note: supabase {path}: HTTP {status}, comparing against data/menu.json (the site's fallback)")
+    store_url = re.search(r"STORE_URL\s*=\s*'([^']+)'", index_html).group(1)
+    status, _, body = get(store_url)
+    if status == 200:
+        store = json.loads(body)
+    else:
+        print(f"  note: {store_url}: HTTP {status}, comparing against data/menu.json (the site's fallback)")
         with open(os.path.join(ROOT, "data", "menu.json"), encoding="utf-8") as f:
-            snap = json.load(f)
-        return snap[{"oysters": "oysters", "food_categories": "categories", "food_items": "items"}[path.split("?")[0]]]
+            store = json.load(f)
+    def sb(path):
+        rows = list(store[{"oysters": "oysters", "food_categories": "categories", "food_items": "items"}[path.split("?")[0]]])
+        return sorted(rows, key=lambda r: r.get("sort_order") or 0) if "order=sort_order" in path else rows
     oysters = sb("oysters?select=*")
     cats = sb("food_categories?select=*&order=sort_order.asc")
     items = sb("food_items?select=*&order=sort_order.asc")
     cat_ids = {c["id"] for c in cats}
     visible = [i for i in items if i.get("hidden") is not True and i.get("category_id") in cat_ids]
     cat_ru = [c["label"]["ru"] if isinstance(c["label"], dict) else c["label"] for c in cats]
-    print(f"Supabase: {len(cats)} categories {cat_ru}, {len(visible)} visible dishes, {len(oysters)} oysters\n")
+    print(f"Menu data: {len(cats)} categories {cat_ru}, {len(visible)} visible dishes, {len(oysters)} oysters\n")
 
     with sync_playwright() as pw:
         browser = pw.chromium.launch(executable_path=CHROME, headless=not args.headed)
@@ -394,10 +395,10 @@ def main():
             if not is_local:
                 assert "/_vercel/image?url=" in raw, "server-rendered images do not use /_vercel/image"
 
-        @check("13. / hydrates the server-rendered menu: no Supabase menu fetch, no duplicate cards, dish sheet opens")
+        @check("13. / hydrates the server-rendered menu: no second menu.json fetch, no duplicate cards, dish sheet opens")
         def _():
             page, fetched = new_page(), []
-            page.on("request", lambda r: fetched.append(r.url) if "/rest/v1/" in r.url else None)
+            page.on("request", lambda r: fetched.append(r.url) if r.url.endswith("/menu.json") else None)
             open_menu(page)
             assert not fetched, f"client fetched menu data again: {fetched}"
             ids = page.eval_on_selector_all("#food-cards-container .dish-card", "els => els.map(e => e.dataset.id)")
@@ -408,7 +409,7 @@ def main():
             assert page.locator("#sheetName").inner_text().strip(), "dish sheet without a name"
             page.context.close()
 
-        @check("13. fallback: Supabase down -> menu and oyster pages render from data/menu.json")
+        @check("13. fallback: R2 down -> menu and oyster pages render from data/menu.json")
         def _():
             head, body = render_menu("127.0.0.1", fail=True)
             assert head.startswith("200 "), head
@@ -516,13 +517,13 @@ def main():
         # 17b. Service pages (events, restaurant supply)
         SERVICES = ["/ustricy-na-meropriyatie", "/ro/stridii-la-evenimente", "/en/oyster-catering",
                     "/postavki-ustric-restoranam", "/ro/furnizor-stridii-restaurante", "/en/oyster-supplier-restaurants"]
-        @check("17b. service pages: 200, one H1, self-canonical, Service JSON-LD, tracker")
+        @check("17b. service pages: 200, one H1, self-canonical, Service JSON-LD")
         def _():
             bad = []
             for path in SERVICES:
                 status, _, raw = get(base + path)
                 canon = re.search(r'<link rel="canonical" href="([^"]+)"', raw)
-                if status != 200 or raw.count("<h1") != 1 or not canon or canon.group(1) != SITE + path                         or '"@type":"Service"' not in raw or 'src="/track.js"' not in raw:
+                if status != 200 or raw.count("<h1") != 1 or not canon or canon.group(1) != SITE + path                         or '"@type":"Service"' not in raw:
                     bad.append(f"{path}: {status}")
             assert not bad, bad
 
