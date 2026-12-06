@@ -1,10 +1,10 @@
 // Runs a page function from api/ locally, from the repo root:
 //   node tests/render-menu.mjs <host> [--fail] [--fn menu-page] [--query "lang=ro"]
-// Prints "<status> <cache-control>" on the first line, then the HTML. --fail makes every Supabase fetch reject.
+// Prints "<status> <cache-control>" on the first line, then the HTML. --fail makes every fetch reject (R2 outage).
 const arg = name => { const i = process.argv.indexOf(name); return i > 0 ? process.argv[i + 1] : undefined; };
 const { default: handler } = await import(`../api/${arg('--fn') || 'menu-page'}.js`);
 
-if (process.argv.includes('--fail')) globalThis.fetch = () => Promise.reject(new Error('simulated Supabase outage'));
+if (process.argv.includes('--fail')) globalThis.fetch = () => Promise.reject(new Error('simulated R2 outage'));
 console.error = () => {};  // the handler logs the fallback reason; keep stdout/stderr clean
 const headers = {};
 const res = {

@@ -185,7 +185,7 @@ def main():
                 titles = page.locator("#food-cards-container .section-title").all_inner_texts()
                 assert [t.strip() for t in titles] == cat_ru, f"categories {titles} != {cat_ru}"
                 dishes = page.locator("#food-cards-container .dish-card")
-                assert dishes.count() == len(visible), f"{dishes.count()} dishes rendered, supabase has {len(visible)} visible"
+                assert dishes.count() == len(visible), f"{dishes.count()} dishes rendered, menu.json has {len(visible)} visible"
                 rows = page.eval_on_selector_all(".dish-card", "els => els.map(e => [e.querySelector('.dish-name')?.textContent.trim(), e.querySelector('.dish-price')?.textContent.trim()])")
                 bad = [r for r in rows if not r[0] or not re.search(r"\d.*MDL$", r[1] or "")]
                 assert not bad, f"dishes without name/price: {bad[:5]}"
@@ -667,7 +667,7 @@ def main():
             @check(f"14. throttled 390px, max of 3 runs on {path}: CLS < 0.1" + ("" if is_local or path != "/" else ", LCP <= 3000 ms"))
             def _(path=path, worst=worst):
                 assert worst["cls"] < 0.1, f"CLS {worst['cls']} ({worst})"
-                # Locally / runs node + Supabase on every request (no edge cache, no image optimizer): LCP is not meaningful.
+                # Locally / runs node + R2 fetch on every request (no edge cache, no image optimizer): LCP is not meaningful.
                 if path == "/" and not is_local:
                     assert worst["lcp"] <= 3000, f"LCP {worst['lcp']} ms ({worst})"
         browser.close()
