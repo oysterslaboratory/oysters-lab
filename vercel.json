@@ -18,7 +18,7 @@
     "remotePatterns": [
       {
         "protocol": "https",
-        "hostname": "pub-27788716831e43f68d80030b0a1df151.r2.dev"
+        "hostname": "pub-34056b54612146b6837fac10b0d189af.r2.dev"
       }
     ]
   },
@@ -155,7 +155,7 @@
         },
         {
           "key": "Content-Security-Policy",
-          "value": "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' https://pub-27788716831e43f68d80030b0a1df151.r2.dev; frame-src https://www.google.com https://maps.google.com; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'"
+          "value": "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data: blob: https:; connect-src 'self' https://pub-34056b54612146b6837fac10b0d189af.r2.dev; frame-src https://www.google.com https://maps.google.com; frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'"
         }
       ]
     },

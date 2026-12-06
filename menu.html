@@ -36,7 +36,7 @@
     <link rel="icon" type="image/png" sizes="192x192" href="/icon-192.png">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link rel="preconnect" href="https://pub-27788716831e43f68d80030b0a1df151.r2.dev" crossorigin>
+    <link rel="preconnect" href="https://pub-34056b54612146b6837fac10b0d189af.r2.dev" crossorigin>
     <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500&display=swap">
     <script defer src="/_vercel/insights/script.js"></script>
     <script type="application/ld+json">
@@ -734,7 +734,7 @@ const ICONS = {
 
 // ==================== STATE ====================
 // Данные меню из админки — один JSON в Cloudflare R2.
-const STORE_URL = 'https://pub-27788716831e43f68d80030b0a1df151.r2.dev/menu.json';
+const STORE_URL = 'https://pub-34056b54612146b6837fac10b0d189af.r2.dev/menu.json';
 const CACHE_KEY = 'ol_menu_cache_v1';
 const LANG_KEY = 'ol_lang';
 const WA_URL = 'https://wa.me/37376870870?text=';
@@ -787,7 +787,7 @@ function safeUrl(url) {
 }
 // Фото из R2 отдаём через оптимизатор Vercel: он ужимает картинку до нужной
 // ширины и кэширует её у себя — в разы ускоряет загрузку меню. Если оптимизатор недоступен — откат на оригинал.
-const IMG_HOSTS = ['pub-27788716831e43f68d80030b0a1df151.r2.dev'];  // фото из админки — в R2
+const IMG_HOSTS = ['pub-34056b54612146b6837fac10b0d189af.r2.dev'];  // фото из админки — в R2
 const CAN_OPTIMIZE = /^https?:$/.test(location.protocol) && !/^(localhost|127\.)/.test(location.hostname);
 function imgSrc(url, width) {
     if (!url || !CAN_OPTIMIZE) return url;

@@ -144,9 +144,9 @@ export function isSafeUrl(v) {
 
 // Cloudflare R2 (S3-совместимый API): запросы с подписью AWS SigV4 на встроенном crypto, без aws-sdk.
 // Ключи — R2_ACCESS_KEY_ID / R2_SECRET_ACCESS_KEY в Vercel; бакет публичен через r2.dev.
-const R2_ACCOUNT = '4fa1fccb9afd0376318fb1707d284f2c';
+const R2_ACCOUNT = 'ac827f5c5f1d3f6d3664f4e52fd89f39';
 const R2_BUCKET = 'oysters-lab-photos';
-export const R2_PUBLIC = 'https://pub-27788716831e43f68d80030b0a1df151.r2.dev';
+export const R2_PUBLIC = 'https://pub-34056b54612146b6837fac10b0d189af.r2.dev';
 const sha256 = b => crypto.createHash('sha256').update(b).digest('hex');
 const hmac = (k, s) => crypto.createHmac('sha256', k).update(s).digest();
 export const sigV4Key = (secret, date, region, service) =>
