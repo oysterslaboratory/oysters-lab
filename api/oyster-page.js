@@ -133,7 +133,7 @@ ${canonical ? `    <link rel="canonical" href="${canonical}">\n${alternates}    
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <!-- display=optional: RO text needs a second (latin-ext) font file; a late swap re-wraps paragraphs (CLS). -->
-    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&family=Cormorant+Garamond:wght@500;600;700&display=optional"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=optional">
+    <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=DM+Sans:opsz,wght@9..40,400;9..40,500;9..40,600;9..40,700&family=Inter:wght@400;500;600;700&family=Cormorant+Garamond:wght@500;600;700&display=optional">
     <link rel="stylesheet" href="/page.css">
     <script defer src="/_vercel/insights/script.js"></script>
 ${head}</head>
